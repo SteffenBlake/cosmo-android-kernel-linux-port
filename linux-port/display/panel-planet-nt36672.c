@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0
-/*
- * Command data from Planet's Cosmo vendor LCM driver, packaging commit
- * 5ba79b000e56509dae238a647114ebbe1e32e3a2,
- * drivers/misc/mediatek/lcm/aeon_nt36672_fhd_dsi_vdo_x600_xinli/
- * aeon_nt36672_fhd_dsi_vdo_x600_xinli.c (init_setting).
- * The vendor names this panel aeon_nt36672_fhd_dsi_vdo_x800_datong.
- */
 
 #include <linux/backlight.h>
 #include <linux/delay.h>
@@ -33,15 +26,14 @@ static inline struct nt36672 *to_nt36672(struct drm_panel *panel)
 }
 
 struct nt36672_cmd {
-	u8 cmd;
+	u32 cmd;
 	u8 len;
-	const u8 *data;
-	u16 delay_ms;
+	u8 data[64];
 };
 
-#define CMD(c, ...) { (c), sizeof((const u8[]){ __VA_ARGS__ }), (const u8[]){ __VA_ARGS__ } }
+#define REGFLAG_DELAY 0xfffc
+#define REGFLAG_END_OF_TABLE 0xfffd
 
-#define DELAY(ms) { .delay_ms = (ms) }
 static const struct nt36672_cmd nt36672_init[] = {
 #include "nt36672-init.h"
 };
@@ -82,8 +74,10 @@ static int nt36672_prepare(struct drm_panel *panel)
 	nt36672_reset(ctx);
 
 	for (i = 0; i < ARRAY_SIZE(nt36672_init); i++) {
-		if (nt36672_init[i].delay_ms) {
-			msleep(nt36672_init[i].delay_ms);
+		if (nt36672_init[i].cmd == REGFLAG_END_OF_TABLE)
+			break;
+		if (nt36672_init[i].cmd == REGFLAG_DELAY) {
+			msleep(nt36672_init[i].len);
 			continue;
 		}
 		ret = nt36672_write(ctx, nt36672_init[i].cmd, nt36672_init[i].data,
