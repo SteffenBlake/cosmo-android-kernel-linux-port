@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/../../drivers/input/touchscreen/mediatek/NT36xxx
+obj-$(CONFIG_TOUCHSCREEN_PLANET_NT36XXX) += planet-nt36xxx.o
